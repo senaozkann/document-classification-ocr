@@ -447,7 +447,7 @@ def extract_news(text):
     }
 
 
-_NOT_TITLE = re.compile(r"\b(?:printed\s+in|journal|vol\.?|volume|pp\.|fax|copyright|received|accepted|reprint(?:ed)?|"
+_NOT_TITLE = re.compile(r"\b(?:permission|attribution|hereby|license|licensed|arxiv|preprint|printed\s+in|journal|vol\.?|volume|pp\.|fax|copyright|received|accepted|reprint(?:ed)?|"
                         r"sonderdruck|page|inc\.?|wiley|elsevier|press)\b|©|\(c\)", re.I)
 _AFFIL = re.compile(r"\b(?:university|universit|college|institute|department|dept|school|hospital|laborator|"
                     r"centre|center|company|corporation|inc)\b", re.I)
@@ -482,7 +482,7 @@ def _is_title_line(l):
     letters = sum(c.isalpha() for c in l)
     alpha_words = re.findall(r"[A-Za-z]+", l)
     mean_len = sum(map(len, alpha_words)) / max(1, len(alpha_words))   # OCR çöpü kısa parçalardan oluşur
-    return (len(words) >= 3 and letters >= 15 and letters / max(1, len(l.replace(" ", ""))) >= 0.85
+    return (len(words) >= 3 and letters >= 15 and l[:1].isupper() and letters / max(1, len(l.replace(" ", ""))) >= 0.85
             and mean_len >= 4 and not _NOT_TITLE.search(l) and not _AFFIL.search(l) and _wordlike_ratio(l) >= 0.7)
 
 
@@ -510,6 +510,19 @@ def _scientific_title(lines):
     return None, 0
 
 
+_FUNC = {"is", "are", "was", "all", "you", "we", "our", "need", "a", "an", "the", "for", "of", "with", "to", "in",
+         "on", "and", "or", "this", "that", "from", "by", "at", "as", "be", "not", "its", "their", "how", "what"}
+
+
+def _is_person(part):
+    """Yazar ad soyad gibi olmalı (hoca, 26 Kasım): 2-5 kelime, hepsi büyük harfle başlar, sıradan İngilizce
+    bağlaç/fiil yok. "Attention Is All You Need" bir başlıktır, yazar değil."""
+    toks = re.sub(r"[*†‡∗\d]+", " ", part).split()
+    if not 1 <= len(toks) <= 5:
+        return False
+    return all(t[:1].isupper() for t in toks) and not any(t.lower().strip(".,") in _FUNC for t in toks)
+
+
 def _scientific_authors(lines, after):
     """Başlıktan sonraki 3 satırda: "BY ..." satırı ya da virgül/"and" ile ayrılmış adlar (kurum satırı değil)."""
     for l in lines[after:after + 3]:
@@ -522,12 +535,13 @@ def _scientific_authors(lines, after):
         cand = re.split(r",\s*(?:PH|M\.?\s?D|Ph\.?\s?D|F\.?A\.?C\.?P)\b", cand)[0]   # unvanları at
         if m or re.search(r",|\band\b", cand):
             parts = [p.strip(" .") for p in re.split(r",|\band\b", cand) if len(p.strip(" .")) > 1]
-            if parts and sum(bool(re.search(r"[A-Za-z]{2,}", p)) for p in parts) >= max(1, len(parts) // 2):
+            parts = [p for p in parts if _is_person(p)]
+            if parts:
                 return parts[:5]
         caps = [w for w in cand.split() if w[:1].isupper() or re.fullmatch(r"\d\.", w)]   # OCR: "J." → "3."
         stop = {"in", "of", "the", "for", "on", "at", "to", "from", "with", "by"}
         if 2 <= len(cand.split()) <= 5 and len(caps) == len(cand.split()) \
-                and not any(w.lower() in stop for w in cand.split()):   # tek yazar: "DAVID J. LEWIS"
+                and not any(w.lower() in stop for w in cand.split()) and _is_person(cand):   # tek yazar: "DAVID J. LEWIS"
             return [cand.strip()]
     return None
 
@@ -589,9 +603,27 @@ def summarize(label, fields):
     return f"Bu bir {TR_NAMES.get(label, label)}" + (": " + " · ".join(parts) if parts else " (içerik alanları okunamadı)")
 
 
-def extract(text, label):
+NOT_FOUND = "bulunamadı"
+
+
+def show(fields):
+    """Belgede olmayan alan için "bulunamadı" yazar (hoca, 26 Kasım: "belgede yazmıyorsa yok öyle bir şey")."""
+    return {k: (NOT_FOUND if v in (None, "", [], {}) else v) for k, v in fields.items()}
+
+
+def extract(text, label, keyword_fix=True):
+    """keyword_fix: önce metindeki OCR hatalı anahtar kelimeler türün sözlüğüyle düzeltilir (keyword_dict)."""
+    log = []
+    if keyword_fix:
+        try:
+            import keyword_dict
+            text, log = keyword_dict.correct_text(text or "", label)
+        except Exception:
+            log = []
     fields = EXTRACTORS.get(label, extract_form)(text or "")
-    return {"alanlar": fields, "ozet": summarize(label, fields)}
+    return {"alanlar": fields, "ozet": summarize(label, fields), "gosterim": show(fields),
+            "sozluk_duzeltmeleri": [(r["kelime"], r["sonuc"], round(r["adaylar"][0][1], 2))
+                                    for r in log if r["durum"] == "düzeltildi"]}
 
 
 # ---------------------------------------------------------------- konu özeti (danışmanın "ikinci aşama" hedefi)
