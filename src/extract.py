@@ -515,12 +515,13 @@ _FUNC = {"is", "are", "was", "all", "you", "we", "our", "need", "a", "an", "the"
 
 
 def _is_person(part):
-    """Yazar ad soyad gibi olmalı (hoca, 26 Kasım): 2-5 kelime, hepsi büyük harfle başlar, sıradan İngilizce
+    """Yazar ad soyad gibi olmalı (hoca, 26 Kasım): 1-5 kelime, çoğu büyük harfle başlar, sıradan İngilizce
     bağlaç/fiil yok. "Attention Is All You Need" bir başlıktır, yazar değil."""
     toks = re.sub(r"[*†‡∗\d]+", " ", part).split()
     if not 1 <= len(toks) <= 5:
         return False
-    return all(t[:1].isupper() for t in toks) and not any(t.lower().strip(".,") in _FUNC for t in toks)
+    caps = sum(t[:1].isupper() for t in toks)                 # "G. v. Nieding": küçük harfli soyad eki olabilir
+    return caps * 2 > len(toks) and not any(t.lower().strip(".,;") in _FUNC for t in toks)
 
 
 def _scientific_authors(lines, after):
