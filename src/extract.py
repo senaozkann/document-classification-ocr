@@ -477,12 +477,12 @@ def _wordlike_ratio(line):
     return sum(w.lower() in vocab for w in words) / len(words)
 
 
-def _is_title_line(l):
+def _is_title_line(l, first=False):
     words = l.split()
     letters = sum(c.isalpha() for c in l)
     alpha_words = re.findall(r"[A-Za-z]+", l)
     mean_len = sum(map(len, alpha_words)) / max(1, len(alpha_words))   # OCR çöpü kısa parçalardan oluşur
-    return (len(words) >= 3 and letters >= 15 and l[:1].isupper() and letters / max(1, len(l.replace(" ", ""))) >= 0.85
+    return (len(words) >= 3 and letters >= 15 and (l[:1].isupper() or not first) and letters / max(1, len(l.replace(" ", ""))) >= 0.85
             and mean_len >= 4 and not _NOT_TITLE.search(l) and not _AFFIL.search(l) and _wordlike_ratio(l) >= 0.7)
 
 
@@ -496,7 +496,7 @@ def _scientific_title(lines):
     """v2: dergi künyesi, faks başlığı, "Printed in Great Britain" gibi satırları atlar; başlık iki satıra
     bölünmüşse birleştirir."""
     for i, l in enumerate(lines[:15]):
-        if _is_title_line(l) and len(l.split()) >= 4:
+        if _is_title_line(l, first=True) and len(l.split()) >= 4:
             title, j = l, i + 1
             while j < min(i + 3, len(lines)) and _is_title_line(lines[j]) and not re.match(r"^\s*by\b", lines[j], re.I) \
                     and not _looks_like_author_line(lines[j]) and not title.rstrip().endswith((".", ":")):
