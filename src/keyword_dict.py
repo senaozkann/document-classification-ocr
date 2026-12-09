@@ -90,13 +90,14 @@ def _same_case(src, new):
 
 
 def _candidate_spans(line):
-    """Anahtar kelimelerin geçtiği yerler: satırın ilk kelimesi, ":" önündeki kelime ve kısa satırların
+    """Anahtar kelimelerin geçtiği yerler: büyük harfle başlayan satırın ilk kelimesi (paragraf devamı satırları
+    küçük harfle başlar), ":" önündeki kelime ve kısa satırların
     (≤ 4 kelime: "ABSTRACT", "Education", "Invoice No.") bütün kelimeleri. Uzun metin satırlarındaki kelimeler
     karşılaştırılmaz; yoksa özetteki "convolutional" gibi teknik kelimeler "conclusion" oluyordu."""
     toks = list(_TOKEN.finditer(line))
     short = len(line.split()) <= 4
     for k, m in enumerate(toks):
-        if short or k == 0 or line[m.end():m.end() + 2].lstrip().startswith((":", ";")):
+        if short or (k == 0 and m.group(0)[:1].isupper()) or line[m.end():m.end() + 2].lstrip().startswith((":", ";")):
             yield m
 
 
