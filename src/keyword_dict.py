@@ -31,7 +31,8 @@ KEYWORDS = {
 }
 
 MIN_LEN = 3               # 1-2 harfli parçalar ("a", "of", OCR kırıntısı) karşılaştırılmaz
-_TOKEN = re.compile(r"[A-Za-z0-9]+")
+# OCR boşluğu kaçırınca kelimeler birleşir ("MessageFrom"); küçük → büyük harf geçişinden ayrı kelime sayılır
+_TOKEN = re.compile(r"[A-Z0-9]*[a-z0-9]+(?=[A-Z][a-z])|[A-Za-z0-9]+")
 
 
 def levenshtein(a, b):
