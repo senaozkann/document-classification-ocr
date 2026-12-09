@@ -8,6 +8,7 @@ Akış (her OCR kelimesi için):
   3. Yoksa sözlükteki 10 kelimenin her biriyle harf harf karşılaştırılır:
         benzerlik = 1 - Levenshtein(kelime, sözlük kelimesi) / max(iki kelimenin uzunluğu)
   4. Benzerlikler büyükten küçüğe sıralanır, en yüksek olan seçilir.
+  Karşılaştırma sadece anahtar kelimelerin geçebileceği yerlerde yapılır (satır başı, ":" öncesi, kısa başlık satırı).
   5. En yüksek benzerlik %50'nin üstündeyse OCR kelimesinin yerine sözlük kelimesi konur ("düzeltildi":
      universe → university). Hiçbiri %50'yi geçmezse kelime 11. sınıf "unknown" olur ve metin değişmez.
 
@@ -88,6 +89,17 @@ def _same_case(src, new):
     return new
 
 
+def _candidate_spans(line):
+    """Anahtar kelimelerin geçtiği yerler: satırın ilk kelimesi, ":" önündeki kelime ve kısa satırların
+    (≤ 4 kelime: "ABSTRACT", "Education", "Invoice No.") bütün kelimeleri. Uzun metin satırlarındaki kelimeler
+    karşılaştırılmaz; yoksa özetteki "convolutional" gibi teknik kelimeler "conclusion" oluyordu."""
+    toks = list(_TOKEN.finditer(line))
+    short = len(line.split()) <= 4
+    for k, m in enumerate(toks):
+        if short or k == 0 or line[m.end():m.end() + 2].lstrip().startswith((":", ";")):
+            yield m
+
+
 def correct_text(text, label, use_main=True):
     """Metindeki aday kelimeleri sözlükle eşleştirir. Döner: (düzeltilmiş metin, kayıtlar listesi)."""
     if label not in KEYWORDS or not text:
@@ -95,7 +107,7 @@ def correct_text(text, label, use_main=True):
     out_lines, log = [], []
     for ln, line in enumerate(text.splitlines()):
         pieces, last = [], 0
-        for m in _TOKEN.finditer(line):
+        for m in _candidate_spans(line):
             tok = m.group(0)
             if len(tok) < MIN_LEN or sum(c.isalpha() for c in tok) < 2:
                 continue

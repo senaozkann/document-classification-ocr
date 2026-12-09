@@ -551,13 +551,28 @@ def extract_scientific(text):
     lines = _lines(text)
     title, after = _scientific_title(lines)
     authors = _scientific_authors(lines, after) if title else None
+    if title and (authors is None or len(authors) == 1):
+        # dijital PDF: her yazar ayrı satırda, arada kurum ve e-posta satırı ("Ashish Vaswani∗ / Google Brain / …")
+        more = []
+        for l in lines[after:after + 40]:
+            if re.match(r"^\s*abstract\b", l, re.I):
+                break
+            if EMAIL.search(l) or _AFFIL.search(l) or re.search(r"\bgoogle|research|brain\b", l, re.I):
+                continue
+            n = re.sub(r"[*†‡∗]+", "", l).strip()
+            if _is_person(n) and 2 <= len(n.split()) <= 4 and n not in more:
+                more.append(n)
+        if len(more) > len(authors or []):
+            authors = more[:8]
     if title is None:   # eski yöntem
         title = next((l for l in lines[:6] if len(l.split()) >= 4 and sum(c.isalpha() for c in l) > 15), None)
     if authors is None and title is None:
         authors = [p for p in _ents("\n".join(lines[:12]), {"PERSON"})][:5] or None
-    m = re.search(r"\babstract\b[\s:.-]*(.{20,600}?)(?:\n\s*\n|\b(?:introduction|key\s*words?|keywords)\b|$)",
-                  text, re.I | re.S)
-    abstract = " ".join(m.group(1).split())[:300] if m else None
+    abstract = None
+    m = re.search(r"\babstract\b[\s:.-]*", text, re.I)
+    if m:
+        body = re.split(r"\n\s*\n|\b(?:introduction|key\s*words?|keywords)\b", text[m.end():m.end() + 1500], 1, flags=re.I)[0]
+        abstract = " ".join(body.split())[:300] if len(body.strip()) >= 20 else None
     kw = _first(re.compile(r"\bkey\s*words?\s*[:.-]\s*(.+)", re.I), text, 1)
     return {
         "baslik": title,
