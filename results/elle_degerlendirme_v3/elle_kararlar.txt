@@ -1,0 +1,22 @@
+# notebook 15 · görülmemiş 20 belge (random_state=2027) · kurallar v3 (sözlük + özet + başlık/yazar)
+# d Doğru · y Yanlış · k Kaçırıldı · b Belgede yok. Alan sırası notebook 15 çıktısıyla aynı.
+1  email   gonderen=d alici=d konu=d tarih=d e_postalar=b govde_ozeti=d
+2  email   gonderen=b alici=b konu=b tarih=y e_postalar=b govde_ozeti=d   # bülten; tarih metindeki "December 31, 1999"
+3  email   gonderen=d alici=d konu=d tarih=d e_postalar=b govde_ozeti=d
+4  email   gonderen=d alici=k konu=d tarih=d e_postalar=b govde_ozeti=d
+5  email   gonderen=y alici=d konu=d tarih=d e_postalar=b govde_ozeti=d   # gönderen "-Original MessageFrom: ..." önekiyle
+6  invoice fatura_no=k tarih=d firma=y toplam_tutar=k tutarlar=y          # Almanca teklif; Gesamtbetrag 5643.00
+7  invoice fatura_no=k tarih=k firma=d toplam_tutar=k tutarlar=k          # Skypak, çok bozuk OCR
+8  invoice fatura_no=k tarih=k firma=d toplam_tutar=k tutarlar=y          # Donnelley
+9  invoice fatura_no=k tarih=d firma=d toplam_tutar=d tutarlar=d          # çek + Invoice No. 030598
+10 invoice fatura_no=k tarih=d firma=y toplam_tutar=y tutarlar=d          # firma J. Alvarez Tobacco Sales; "wvorceno: 4802"
+11 resume  ad_soyad=d universite=d bolum_derece=d e_posta=b telefon=b beceriler=b
+12 resume  ad_soyad=d universite=y bolum_derece=k e_posta=b telefon=b beceriler=b   # unvan satırındaki Stanford
+13 resume  ad_soyad=k universite=d bolum_derece=k e_posta=b telefon=b beceriler=b   # "Inagaki, Yutaka"; MD aynı satırda
+14 resume  ad_soyad=y universite=d bolum_derece=k e_posta=b telefon=b beceriler=b   # "Updated May"
+15 resume  ad_soyad=d universite=d bolum_derece=d e_posta=b telefon=k beceriler=b   # "Tel, 972-2-757477"
+16 scientific_publication baslik=y yazarlar=k ozet=k anahtar_kelimeler=b kaynakca_var=b   # ilk başlık satırı "?a-Hydroxylase" yüzünden atlandı
+17 scientific_publication baslik=d yazarlar=d ozet=d anahtar_kelimeler=b kaynakca_var=b
+18 scientific_publication baslik=d yazarlar=y ozet=k anahtar_kelimeler=b kaynakca_var=b   # ada "Vienna. Austria." eklendi
+19 scientific_publication baslik=d yazarlar=y ozet=k anahtar_kelimeler=b kaynakca_var=b   # yazar satırı "*" ile bitince alt başlık sanıldı
+20 scientific_publication baslik=d yazarlar=d ozet=d anahtar_kelimeler=b kaynakca_var=b
