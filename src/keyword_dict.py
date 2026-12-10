@@ -19,10 +19,11 @@ import re
 
 UNKNOWN = "unknown"
 THRESHOLD = 0.50          # en yüksek benzerlik bunun ÜSTÜNDE olmalı
+SHORT_LEN, SHORT_THRESHOLD = 4, 0.75   # ≤ 4 harfli kelimede 1 harf fark %75 eder; "pre" → "price", "toma" → "total" olmasın
 
-# Her tür için 10 anahtar kelime (11. sınıf: unknown). Çıkarılan alanların etiketleri + türü tanımlayan başlıklar.
+# Her tür için 10 anahtar kelime (e-postada "bcc" eklendi: ölçümde 13 kez "cc" sanılıyordu; son sınıf: unknown). Çıkarılan alanların etiketleri + türü tanımlayan başlıklar.
 KEYWORDS = {
-    "email": ["from", "to", "cc", "subject", "date", "sent", "message", "original", "attachment", "forwarded"],
+    "email": ["from", "to", "cc", "bcc", "subject", "date", "sent", "message", "original", "attachment", "forwarded"],
     "invoice": ["invoice", "number", "date", "company", "quantity", "unit", "price", "amount", "total", "payment"],
     "resume": ["name", "university", "college", "department", "degree", "education", "experience", "skills",
                "publications", "references"],
@@ -76,7 +77,8 @@ def match_word(word, label, use_main=True):
         return {"kelime": word, "sonuc": word, "durum": "ana sözlükte var", "adaylar": []}
     ranked = sorted(((k, similarity(w, k)) for k in words), key=lambda x: -x[1])
     best, score = ranked[0]
-    if score > THRESHOLD:
+    need = SHORT_THRESHOLD if len(w) <= SHORT_LEN else THRESHOLD
+    if score > need or (need == SHORT_THRESHOLD and score >= need):
         return {"kelime": word, "sonuc": best, "durum": "düzeltildi", "adaylar": ranked}
     return {"kelime": word, "sonuc": UNKNOWN, "durum": "unknown", "adaylar": ranked}
 

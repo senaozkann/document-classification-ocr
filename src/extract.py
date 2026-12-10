@@ -257,10 +257,45 @@ def _invoice_amounts(lines):
     return out[:5] or None
 
 
+_INV_LABEL = re.compile(r"^\s*([A-Za-z]{5,13})\s*[:.#]?\s*(?:no\.?\s*)?[:.#]?\s*([A-Z0-9][A-Z0-9/-]*\d[A-Z0-9/-]*)\b")
+
+
+def _invoice_number(text, lines):
+    """1) "Invoice No: 4802"; 2) OCR'ın bozduğu etiket ("wvorceno: 4802"): etiket "invoiceno"ya Levenshtein
+    benzerliği %50'nin üstündeyse; 3) "Invoice No." tablo başlığıysa alt satırdaki ilk numara."""
+    n = _first(re.compile(r"invoice\s*(?:no\.?|n0\.?|number|num|#)\s*[:.]?\s*((?=[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{1,20})", re.I), text, 1)
+    if n:
+        return n
+    try:
+        from keyword_dict import similarity
+    except Exception:
+        similarity = None
+    for i, l in enumerate(lines):
+        m = _INV_LABEL.match(l)
+        if similarity and m and max(similarity(m.group(1), w) for w in ("invoiceno", "invoice")) > 0.5:
+            return m.group(2)
+        if re.search(r"\binvoice\s*(?:no\.?|number|#)\s*$|\binvoice\s*(?:no\.?|number|#)\s+(?:inv|date|amount)", l, re.I) \
+                and i + 1 < len(lines):
+            m2 = re.match(r"^\s*([A-Z0-9][A-Z0-9/-]*\d[A-Z0-9/-]*)\b", lines[i + 1])
+            if m2 and not DATE.match(lines[i + 1]):
+                return m2.group(1)
+    return None
+
+
+def _clean_company(c):
+    """Faks başlığı satırı: baştaki telefon numarası ve sondaki tarih/saat atılır
+    ("49 2233 66433 ESCAPE GMBH 23/11 '90 12:00" → "ESCAPE GMBH")."""
+    if not c:
+        return c
+    c = re.sub(r"^[\d\s+()/.-]{6,}", "", c)
+    c = re.split(r"\s\d{1,2}[/.]\d{1,2}\b|\s\d{1,2}:\d{2}\b", c)[0]
+    return c.strip(" ,.-'\"") or None
+
+
 def extract_invoice(text):
     text = re.sub(r"(\d)[,.]\s+(\d{3})\b", r"\1,\2", text)   # OCR: '1, 250.00' -> '1,250.00'
     lines = _lines(text)
-    inv_no = _first(re.compile(r"invoice\s*(?:no\.?|n0\.?|number|num|#)\s*[:.]?\s*((?=[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{1,20})", re.I), text, 1)
+    inv_no = _invoice_number(text, lines)
     # v2: önce kesin toplam ifadeleri (net amount, total due ...), sonra genel "total", en son "amount"
     total = None
     for pat in (r"(?:net\s+amount|total\s+amount\s+due|amount\s+due|balance\s+due|grand\s+total|total\s+due|invoice\s+total|amount\s+payable)",
@@ -273,7 +308,7 @@ def extract_invoice(text):
         if found:
             total = found[-1]
             break
-    company = _invoice_company(lines)
+    company = _clean_company(_invoice_company(lines))
     return {
         "fatura_no": inv_no,
         "tarih": _header(text, "date|invoice\\s+date|dated") or find_date(text),
@@ -529,14 +564,15 @@ def _scientific_authors(lines, after):
     for l in lines[after:after + 3]:
         if re.fullmatch(r"[\d\s.,()-]+", l) or _AFFIL.search(l):
             continue
-        if re.search(r"[\"*]\s*$", l) or re.match(r"^\W*(?:[IVX]+\.|\d+\.|\.)\s", l):   # alt başlık: "I. Vapor Phase Analysis*"
+        if (re.search(r"[\"*]\s*$", l) and "," not in l) or re.match(r"^\W*(?:[IVX]+\.|\d+\.|\.)\s", l):   # alt başlık: "I. Vapor Phase Analysis*"
             continue
         m = re.match(r"^\s*by\s+(.+)$", l, re.I)
         cand = m.group(1) if m else l
         cand = re.split(r",\s*(?:PH|M\.?\s?D|Ph\.?\s?D|F\.?A\.?C\.?P)\b", cand)[0]   # unvanları at
         if m or re.search(r",|\band\b", cand):
             parts = [p.strip(" .") for p in re.split(r",|\band\b", cand) if len(p.strip(" .")) > 1]
-            parts = [p for p in parts if _is_person(p)]
+            # dipnot işareti ve OCR kırıntısı ("EGAN,t ARNOLD", "anp MICHAEL" = and) atılır
+            parts = [re.sub(r"^(?:[a-z]{1,3}\s+)+", "", re.sub(r"[*†‡∗]+$", "", p)).strip() for p in parts if _is_person(p)]
             if parts:
                 return parts[:5]
         caps = [w for w in cand.split() if w[:1].isupper() or re.fullmatch(r"\d\.", w)]   # OCR: "J." → "3."
