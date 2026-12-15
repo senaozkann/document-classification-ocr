@@ -224,14 +224,24 @@ def extract_resume(text):
 
 
 _NOT_COMPANY = ("invoice", "quantity", "description", "price", "amount", "total", "date", "bill to",
-                "ship to", "page", "tax", "qty", "item")
+                "ship to", "page", "tax", "qty", "item", "tel", "fax", "gst", "reg")
+# Fiş (SROIE, Malezya): şirket ekleri ve işletme türleri; OCR'ın bozduğu biçimler de ("SON BHD", "SDN 3HD", "$/B")
+_RECEIPT_CORP = re.compile(r"\bs[o0d]n\.?\s*b[hk3]d\b|\bbhd\b|(?<![\w/])[s$5]\s?/\s?b\b|\b(?:enterprise|trading|perniagaan|stationery|"
+                           r"shop|mart|restaurant|hardware|bakeries|bakery|supermarket|kedai|store|cafe|pharmacy)\b", re.I)
+_CORP_HEAD = re.compile(r"^\s*(?:restaurant|enterprise|trading|sdn|bhd|s/b|\(m\))\b", re.I)
 _CORP = re.compile(r"\b(?:inc|corp|corporation|co|company|ltd|limited|llc|plc|group|gmbh|a\.?ş|ltd\.?\s*şti)\b\.?", re.I)
 
 
 def _invoice_company(lines):
     top = [l for l in lines[:12] if not any(w in l.lower() for w in _NOT_COMPANY) and re.search(r"[A-Za-z]{3}", l)]
-    corp = next((l for l in top if _CORP.search(l)), None)
+    corp = next((l for l in top if _CORP.search(l) or _RECEIPT_CORP.search(l)), None)
     if corp:
+        corp = re.split(r"\s*[({](?=[^)}]*\d)", corp)[0].strip() or corp   # "(139386-X)" kayıt no atılır, "(M)", "(KL)" kalır
+        i = top.index(next(l for l in top if l.startswith(corp)))
+        # iki satıra bölünmüş ad: "LIAN CHI PU TIAN VEGETARIAN" + "RESTAURANT SDN BHD"
+        if i > 0 and (_CORP_HEAD.match(corp) or len(corp.split()) <= 2) and not re.search(r"\d", top[i - 1]) \
+                and sum(c.isupper() for c in top[i - 1]) > 0.6 * sum(c.isalpha() for c in top[i - 1]):
+            corp = top[i - 1].strip() + " " + corp
         return corp
     orgs = [o for o in _ents("\n".join(top), {"ORG"}) if not any(w in o.lower() for w in _NOT_COMPANY)]
     if orgs:
