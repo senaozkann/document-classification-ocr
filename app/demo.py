@@ -7,6 +7,7 @@ import argparse
 import html
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 import gradio as gr
@@ -130,7 +131,7 @@ EMPTY = """<div class="card empty"><div class="empty-icon">⇪</div>
 <div>Soldan bir belge yükleyin ya da örneklerden birini seçin,<br>sonra <b>Belgeyi Oku</b>'ya basın.</div></div>"""
 
 CSS = """
-.gradio-container {max-width: 1240px !important; margin: auto}
+.gradio-container {max-width: 1240px !important; margin: auto; overflow-x: hidden}
 #hdr {padding: 26px 30px; border-radius: 18px; color: #fff;
       background: radial-gradient(120% 140% at 0% 0%, #23407a 0%, #142850 45%, #0b1730 100%);}
 #hdr .kicker {font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .7}
@@ -235,7 +236,7 @@ def build(model, info, examples=()):
                 btn = gr.Button("Belgeyi Oku", variant="primary", elem_id="read-btn")
                 if examples:
                     gr.Examples([[str(p)] for p, _ in examples], inputs=f, label="Örnek belgeler",
-                                example_labels=[lab for _, lab in examples], examples_per_page=8)
+                                example_labels=[unicodedata.normalize("NFC", lab) for _, lab in examples], examples_per_page=8)
                 gr.HTML('<div class="cap"><b>Okunan sayfa</b> · OCR kelime kutuları '
                         '<span class="lg" style="background:#22a06b"></span>güvenli '
                         '<span class="lg" style="background:#e68c1e"></span>düşük güven</div>')
