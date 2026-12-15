@@ -228,7 +228,7 @@ _NOT_COMPANY = ("invoice", "quantity", "description", "price", "amount", "total"
 # Fiş (SROIE, Malezya): şirket ekleri ve işletme türleri; OCR'ın bozduğu biçimler de ("SON BHD", "SDN 3HD", "$/B")
 _RECEIPT_CORP = re.compile(r"\bs[o0d]n\.?\s*b[hk3]d\b|\bbhd\b|(?<![\w/])[s$5]\s?/\s?b\b|\b(?:enterprise|trading|perniagaan|stationery|"
                            r"shop|mart|restaurant|hardware|bakeries|bakery|supermarket|kedai|store|cafe|pharmacy)\b", re.I)
-_CORP_HEAD = re.compile(r"^\s*(?:restaurant|enterprise|trading|sdn|bhd|s/b|\(m\))\b", re.I)
+_CORP_HEAD = re.compile(r"^\s*(?:restaurant|enterprise|trading|sdn|bhd|s/b|co\.?|\(m\))(?:\b|\s)", re.I)
 _CORP = re.compile(r"\b(?:inc|corp|corporation|co|company|ltd|limited|llc|plc|group|gmbh|a\.?ş|ltd\.?\s*şti)\b\.?", re.I)
 
 
@@ -237,6 +237,7 @@ def _invoice_company(lines):
     corp = next((l for l in top if _CORP.search(l) or _RECEIPT_CORP.search(l)), None)
     if corp:
         corp = re.split(r"\s*[({](?=[^)}]*\d)", corp)[0].strip() or corp   # "(139386-X)" kayıt no atılır, "(M)", "(KL)" kalır
+        corp = re.sub(r"\s+\w*\d\w*-\w+$", "", corp)                     # sonda kayıt no: "... SDN BHD 80ZfTZ59-U"
         i = top.index(next(l for l in top if l.startswith(corp)))
         # iki satıra bölünmüş ad: "LIAN CHI PU TIAN VEGETARIAN" + "RESTAURANT SDN BHD"
         if i > 0 and (_CORP_HEAD.match(corp) or len(corp.split()) <= 2) and not re.search(r"\d", top[i - 1]) \
@@ -302,6 +303,36 @@ def _clean_company(c):
     return c.strip(" ,.-'\"") or None
 
 
+# Fiş toplamı: "Total Rounded 29.30", "Total Sales (Inclusive GST) RM 141.5", "NETT TOTAL", "Amount Due"
+_TOTAL_STRONG = re.compile(r"total\s*(?:rounded|incl|inclusive|amount|payable|due|sales\s*\(?incl)|rounded\s*total|"
+                           r"nett?\s*total|grand\s*total|amount\s*(?:due|payable)|total\s*\(?rm\)?\s*:", re.I)
+_TOTAL_SKIP = re.compile(r"sub\s*-?\s*total|excl|includes|\bgst\s*\d|total\s*gst|tax|qty|quantity|items?\b|saving|discount|"
+                         r"cash|change|tender|rounding\s*adj", re.I)
+_RCPT_AMT = re.compile(r"(?:RM|\$)?\s?(\d{1,3}(?:,\d{3})*[.,]\s?\d{1,2})(?![\d%])")
+
+
+def _receipt_total(lines):
+    """Önce kesin toplam satırları (rounded / inclusive / nett / grand / amount due), sonra GST, ara toplam, nakit
+    ve para üstü satırları dışarıda kalan "total" satırları. Satırdaki son tutar alınır."""
+    for strong in (True, False):
+        found = []
+        for l in lines:
+            if not re.search(r"total|amount\s*due", l, re.I):
+                continue
+            if strong and not _TOTAL_STRONG.search(l):
+                continue
+            if not strong and _TOTAL_SKIP.search(l):
+                continue
+            if strong and re.search(r"excl|includes|sub\s*-?\s*total", l, re.I):
+                continue
+            amts = _RCPT_AMT.findall(l)
+            if amts:
+                found.append(re.sub(r"\s", "", amts[-1]))
+        if found:
+            return found[-1] if strong else found[0]
+    return None
+
+
 def extract_invoice(text):
     text = re.sub(r"(\d)[,.]\s+(\d{3})\b", r"\1,\2", text)   # OCR: '1, 250.00' -> '1,250.00'
     lines = _lines(text)
@@ -318,6 +349,9 @@ def extract_invoice(text):
         if found:
             total = found[-1]
             break
+    rt = _receipt_total(lines)
+    if rt and (total is None or not re.search(r"(?:net\s+amount|amount\s+due|balance\s+due|grand\s+total|total\s+due|invoice\s+total|amount\s+payable)", text, re.I)):
+        total = rt
     company = _clean_company(_invoice_company(lines))
     return {
         "fatura_no": inv_no,
