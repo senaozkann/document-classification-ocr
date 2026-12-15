@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/senaozkann/document-classification-ocr/actions/workflows/tests.yml"><img src="https://github.com/senaozkann/document-classification-ocr/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Google%20Colab-F9AB00?logo=googlecolab&logoColor=white" alt="Google Colab">
   <img src="https://img.shields.io/badge/Tesseract-OCR-5A5A5A" alt="Tesseract OCR">
@@ -57,6 +58,8 @@ GPU gerektirmiyor, açık kaynak araçlarla çalışıyor ve kararını hangi ke
 |---|---|
 | En iyi model (kelime TF-IDF + Lojistik Regresyon) | **%93,5** test doğruluğu |
 | Son model (karakter TF-IDF + görüntüden tablo özelliği + Linear SVM) | **%94,0** test doğruluğu |
+| Son model + SROIE fiş verisiyle eğitim | **%94,25** test doğruluğu; fişlerin %99,7'si fatura bulunuyor |
+| İçerik çıkarma (kurallar v3, görülmemiş 20 belge) | precision **0,79**, recall 0,68 |
 | Sınıf seçimi (form → bilimsel makale) | %90,75 → %93,0 |
 | İki aşamalı sözlük | Bozulan alan kelimesi 6.927 → **0** |
 
@@ -70,7 +73,7 @@ GPU gerektirmiyor, açık kaynak araçlarla çalışıyor ve kararını hangi ke
 |---|---|---|
 | 1. OCR | [Tesseract](https://github.com/tesseract-ocr/tesseract) (LSTM) | Görüntüdeki yazıyı metne çeviriyor; her kelime için 0–100 arası güven puanı ve sayfadaki konumunu veriyor |
 | 2. Temizleme | `src/text_clean.py` | Anlamsız sembol satırlarını, tirelemeyi temizliyor; e-posta adresi, para tutarı ve sayıları ortak simgelere (`emailaddr`, `moneyamt`) çeviriyor |
-| 3. Sözlükle düzeltme | [SymSpell](https://github.com/wolfgarbe/SymSpell) + alan sözlüğü (`src/ocr_fix.py`) | OCR'ın yanlış okuduğu kelimeleri düzeltiyor (`wih → with`, `Dater → Date`) |
+| 3. Sözlükle düzeltme | [SymSpell](https://github.com/wolfgarbe/SymSpell) + alan sözlüğü (`src/ocr_fix.py`), türe özel anahtar kelime sözlüğü + Levenshtein (`src/keyword_dict.py`) | OCR'ın yanlış okuduğu kelimeleri düzeltiyor (`wih → with`, `Totai → total`) |
 | 4. Özellik | TF-IDF (kelime ve karakter) + tablo özelliği | Metni sayılara çeviriyor; görüntüdeki tablo çizgilerini OpenCV ile sayıyor |
 | 5. Sınıflandırma | Naive Bayes · Lojistik Regresyon · Linear SVM | Belgenin türünü ve her türün olasılığını veriyor; olasılık düşükse "emin değilim" diyor |
 | 6. İçerik çıkarımı | Türe özel kurallar (`src/extract.py`) | Etiket, tarih/tutar biçimi ve satır konumuyla alanları buluyor |
@@ -198,7 +201,9 @@ Böylece başka türlerde de geçen ifadeler daha az sayıldı ve doğruluk **%7
 | CV | ad soyad, üniversite, bölüm/derece, e-posta, telefon |
 | Bilimsel makale | başlık, yazarlar, özet |
 
-Çıkarım, 110 alan **resme bakılarak elle** işaretlenip değerlendirildi (Doğru / Yanlış / Kaçırıldı / Belgede yok). Kurallar, daha önce hiç bakılmamış 20 yeni belgede ölçüldü: **precision 0,525 → 0,61**, recall 0,70 ([ayrıntılar](results/elle_degerlendirme_yeni20/README.md)). E-postada iyi (precision 0,83), faturada zayıf: firma adı çoğunlukla logo içinde ve OCR okuyamıyor.
+Çıkarım, alanlar **resme bakılarak elle** işaretlenip değerlendirildi (Doğru / Yanlış / Kaçırıldı / Belgede yok). Her kural sürümü daha önce hiç bakılmamış 20 yeni belgede ölçüldü: precision **0,525 → 0,61 → 0,79** ([v2](results/elle_degerlendirme_yeni20/README.md), [v3](results/elle_degerlendirme_v3/README.md)). E-postada iyi (precision 0,90), faturada zayıf: firma adı çoğunlukla logo içinde ve OCR okuyamıyor.
+
+**Fiş veri seti (SROIE):** 347 test fişinde doğru cevaplarla otomatik karşılaştırma: firma **%70,9**, tarih %72,0, toplam **%61,4** ([ayrıntılar](results/sroie/README.md)).
 
 ---
 
@@ -244,16 +249,21 @@ Projede denenen her yöntem, ölçülen sonucu ve sonunda tutulup tutulmadığı
 
 ```
 document-classification-ocr/
-├── notebooks/          01–13 numaralı Colab notebook'ları (aşağıda)
+├── notebooks/          01–18 numaralı Colab notebook'ları (aşağıda)
 ├── src/
 │   ├── ocr_core.py     Tesseract OCR, görüntü ön işleme, dönük sayfa düzeltme, tablo tespiti
 │   ├── ocr_batch.py    Toplu OCR (kaldığı yerden devam eder)
 │   ├── text_clean.py   Metin temizleme ve model için normalizasyon
 │   ├── ocr_fix.py      Sözlükle OCR düzeltme: genel sözlük + iki aşamalı (alan) sözlük
+│   ├── keyword_dict.py Türe özel anahtar kelime sözlüğü + Levenshtein benzerliği
 │   ├── sablon.py       Anahtar kelime şablonları ve veriden ağırlık
 │   ├── final_model.py  Son model: karakter TF-IDF + tablo özelliği + kalibre Linear SVM
-│   └── extract.py      Türe özel içerik çıkarımı ve konu özeti
-├── results/            Elle değerlendirme ve vize özet tabloları (CSV)
+│   ├── extract.py      Türe özel içerik çıkarımı ve konu özeti
+│   └── pipeline.py     Uçtan uca akış: dosya → OCR → tür → içerik (adım süreleriyle)
+├── app/demo.py         Demo arayüzü (Gradio)
+├── space/              Hugging Face Spaces giriş dosyası
+├── tests/              Otomatik testler (pytest)
+├── results/            Elle değerlendirme, SROIE ve vize özet tabloları
 ├── tools/              Colab'da notebook çalıştırma yardımcısı
 ├── docs/images/        README görselleri
 └── PROJE_REHBERI.md    Dosyaların nerede olduğu (Türkçe rehber)
@@ -274,6 +284,11 @@ document-classification-ocr/
 | [`11_ocr_x2`](notebooks/11_ocr_x2.ipynb) | Görüntüyü 2 kat büyütüp yeniden OCR; karar doğrulama setinde |
 | [`12_yeni_belgelerde_cikarim`](notebooks/12_yeni_belgelerde_cikarim.ipynb) | Çıkarım kurallarının görülmemiş 20 belgede değerlendirilmesi |
 | [`13_vize_ekleri`](notebooks/13_vize_ekleri.ipynb) | Test setinin tamamı, şablon adım adım, sözlük aşamaları |
+| [`14_anahtar_kelime_sozlugu`](notebooks/14_anahtar_kelime_sozlugu.ipynb) | Türe özel anahtar kelime sözlüğü + Levenshtein benzerliği |
+| [`15_gorulmemis_belgelerde_olcum`](notebooks/15_gorulmemis_belgelerde_olcum.ipynb) | Kurallar v3'ün görülmemiş 20 belgede ölçülmesi |
+| [`16_sroie_fis_veri_seti`](notebooks/16_sroie_fis_veri_seti.ipynb) | SROIE fiş veri seti: OCR, çıkarım ölçümü, fişlerle yeniden eğitim |
+| [`17_demo`](notebooks/17_demo.ipynb) | Final demosu: public link (`gradio.live`) |
+| [`18_hf_space`](notebooks/18_hf_space.ipynb) | Demoyu Hugging Face Spaces'e yükleme (ücretli üyelik gerekiyor) |
 
 ---
 
@@ -283,7 +298,10 @@ Proje **Google Colab**'da çalışır; veriler ve çıktılar Google Drive'da `M
 
 1. [colab.research.google.com](https://colab.research.google.com) → **File → Open notebook → GitHub** → `senaozkann/document-classification-ocr`
 2. Notebook'u seçip **Runtime → Run all**
-3. Önerilen sıra: `01 → 02 → 06 → 03 → 04 → 10 → 05` (diğerleri deney notebook'ları)
+3. Önerilen sıra: `01 → 02 → 06 → 03 → 04 → 10 → 16` (diğerleri deney notebook'ları)
+4. **Demo:** `17_demo` → Run all; son hücre `https://….gradio.live` linkini verir
+
+Testler: `pip install -r requirements-test.txt && pytest` (Tesseract ve veri gerektirmez).
 
 OCR adımı CPU'da çalışır (2.400 belge ≈ 30–60 dk); GPU gerekmez. Oturum kapanırsa OCR kaldığı yerden devam eder.
 
@@ -295,10 +313,13 @@ OCR adımı CPU'da çalışır (2.400 belge ≈ 30–60 dk); GPU gerekmez. Oturu
 - [x] Sınıf seçimi ve sınıflandırma modelleri
 - [x] Anahtar kelime şablonu ve sözlükle OCR düzeltme
 - [x] İçerik çıkarımı ve elle değerlendirme (ilk sürüm)
-- [ ] İçerik çıkarımının iyileştirilmesi (fatura firması, CV tablo sütunları, makale özeti)
-- [ ] Tüm test setinde OCR hatası ile model hatasının ayrı raporlanması
-- [ ] Görüntü iyileştirme (gürültü giderme, dönük sayfa)
-- [ ] Demo arayüzünün son hali
+- [x] İçerik çıkarımının iyileştirilmesi (kurallar v3, anahtar kelime sözlüğü)
+- [x] Tüm test setinde OCR hatası ile model hatasının ayrı raporlanması
+- [x] Görüntü iyileştirme (gürültü giderme denendi, dönük sayfa ve 2 kat büyütme)
+- [x] Ayrı fiş veri seti (SROIE) ve fişlerle yeniden eğitim
+- [x] Demo arayüzünün son hali
+- [x] Otomatik testler (GitHub Actions)
+- [ ] Bahar 2027: sınıf sayısını artırmak, uygulama olarak sunmak
 
 ---
 
