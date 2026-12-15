@@ -305,7 +305,7 @@ def _clean_company(c):
 
 # Fiş toplamı: "Total Rounded 29.30", "Total Sales (Inclusive GST) RM 141.5", "NETT TOTAL", "Amount Due"
 _TOTAL_STRONG = re.compile(r"total\s*(?:rounded|incl|inclusive|amount|payable|due|sales\s*\(?incl)|rounded\s*total|"
-                           r"nett?\s*total|grand\s*total|amount\s*(?:due|payable)|total\s*\(?rm\)?\s*:", re.I)
+                           r"nett?\s*total|grand\s*total|final\s*total|amount\s*(?:due|payable)|total\s*\(?rm\)?\s*:", re.I)
 _TOTAL_SKIP = re.compile(r"sub\s*-?\s*total|excl|includes|\bgst\s*\d|total\s*gst|tax|qty|quantity|items?\b|saving|discount|"
                          r"cash|change|tender|rounding\s*adj", re.I)
 _RCPT_AMT = re.compile(r"(?:RM|\$)?\s?(\d{1,3}(?:,\d{3})*[.,]\s?\d{1,2})(?![\d%])")
@@ -325,9 +325,11 @@ def _receipt_total(lines):
                 continue
             if strong and re.search(r"excl|includes|sub\s*-?\s*total", l, re.I):
                 continue
-            amts = _RCPT_AMT.findall(l)
+            amts = [re.sub(r"\s", "", a) for a in _RCPT_AMT.findall(l)]
+            amts = [re.sub(r",(\d{2})$", r".\1", a) for a in amts]             # "11,60" → "11.60" (virgüllü ondalık)
+            amts = [a for a in amts if float(a.replace(",", "")) > 0]           # "Total 0.00" satırı toplam değil
             if amts:
-                found.append(re.sub(r"\s", "", amts[-1]))
+                found.append(amts[-1])
         if found:
             return found[-1] if strong else found[0]
     return None
