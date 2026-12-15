@@ -214,7 +214,7 @@ Projede denenen her yöntem, ölçülen sonucu ve sonunda tutulup tutulmadığı
 | 4 | Dönük sayfa düzeltme | ~77° dönük bir fatura önce hiç okunamıyordu | ✓ Kullanılıyor | 10 |
 | 5 | Form yerine başka tür (7 senaryo) | %90,75 → **%93,0** (form → bilimsel makale) | ✓ Bilimsel makale | 06 |
 | 6 | 6 model: NB / LR / SVM × kelime / karakter TF-IDF | %92,5–%93,5; farklar anlamlı değil (McNemar, p > 0,28) | ✓ Karakter TF-IDF + Linear SVM | 04 |
-| 7 | Görüntüden tablo özelliği (OpenCV çizgi sayımı) | %93,5 → **%94,0**; fatura F1 0,907 → 0,933 | ✓ Kullanılıyor | 04, 10 |
+| 7 | Görüntüden tablo özelliği (OpenCV çizgi sayımı) | Doğruluk **%94,0** (yalnız metinle en iyi model %93,5); fatura F1 0,907 → 0,933 | ✓ Kullanılıyor | 04, 10 |
 | 8 | Anahtar kelime şablonu (tek başına sınıflandırma) | Eşit ağırlıkla `research` eklenince %67,2 → %62,7; veriden ağırlıkla **%76,5** | ✓ Modelin yerine değil, kararı açıklamak için | 07, 13 |
 | 9 | Genel sözlükle OCR düzeltme (SymSpell, 82.834 kelime) | 88.654 düzeltmenin **6.927'si** doğru alan kelimesini bozdu (`DNA → DAN`) | ✗ Tek başına bırakıldı | 07 |
 | 10 | İki aşamalı sözlük (380 kelimelik alan sözlüğü + genel sözlük) | Bozulan kelime **0**; sınıflandırma değişmedi (%93,00) | ✓ İçerik çıkarma için | 07, 13 |
