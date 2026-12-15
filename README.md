@@ -34,6 +34,7 @@
   - [Anahtar kelime şablonu](#4-anahtar-kelime-şablonu)
   - [Sözlükle OCR düzeltme](#5-sözlükle-ocr-düzeltme)
   - [İçerik çıkarımı](#6-içerik-çıkarımı)
+- [Denenenler](#denenenler)
 - [Proje yapısı](#proje-yapısı)
 - [Çalıştırma](#çalıştırma)
 - [Yol haritası](#yol-haritası)
@@ -198,6 +199,44 @@ Böylece başka türlerde de geçen ifadeler daha az sayıldı ve doğruluk **%7
 | Bilimsel makale | başlık, yazarlar, özet |
 
 Çıkarım, 110 alan **resme bakılarak elle** işaretlenip değerlendirildi (Doğru / Yanlış / Kaçırıldı / Belgede yok). Kurallar, daha önce hiç bakılmamış 20 yeni belgede ölçüldü: **precision 0,525 → 0,61**, recall 0,70 ([ayrıntılar](results/elle_degerlendirme_yeni20/README.md)). E-postada iyi (precision 0,83), faturada zayıf: firma adı çoğunlukla logo içinde ve OCR okuyamıyor.
+
+---
+
+## Denenenler
+
+Projede denenen her yöntem, ölçülen sonucu ve sonunda tutulup tutulmadığı. Ayrıntılar ilgili notebook'ta.
+
+| # | Ne denendi? | Sonuç | Karar | Notebook |
+|---|---|---|---|---|
+| 1 | Görüntü ön işleme (median filtre + eğiklik düzeltme + Otsu) | OCR güveni 65,9 → **38,3** (ince harf çizgileri bozuldu) | ✗ Bırakıldı, OCR ham görüntüde | 03 |
+| 2 | Gürültü giderme: median, Gauss, non-local means, Fourier | Median filtre yazıyı bozdu; Fourier ince harf çizgilerini de zayıflatıyor | ✗ Son sistemde kullanılmıyor | 08 |
+| 3 | Görüntüyü 2 kat büyütüp yeniden OCR | Küçük yazılı belgelerde güvenli okunan kelime katlarca arttı (ör. 35 → 718); 3 kat büyütme bazı tablo sütunlarını kaybettirdi | ✓ Sadece yazı küçükse 2 kat | 11 |
+| 4 | Dönük sayfa düzeltme | ~77° dönük bir fatura önce hiç okunamıyordu | ✓ Kullanılıyor | 10 |
+| 5 | Form yerine başka tür (7 senaryo) | %90,75 → **%93,0** (form → bilimsel makale) | ✓ Bilimsel makale | 06 |
+| 6 | 6 model: NB / LR / SVM × kelime / karakter TF-IDF | %92,5–%93,5; farklar anlamlı değil (McNemar, p > 0,28) | ✓ Karakter TF-IDF + Linear SVM | 04 |
+| 7 | Görüntüden tablo özelliği (OpenCV çizgi sayımı) | %93,5 → **%94,0**; fatura F1 0,907 → 0,933 | ✓ Kullanılıyor | 04, 10 |
+| 8 | Anahtar kelime şablonu (tek başına sınıflandırma) | Eşit ağırlıkla `research` eklenince %67,2 → %62,7; veriden ağırlıkla **%76,5** | ✓ Modelin yerine değil, kararı açıklamak için | 07, 13 |
+| 9 | Genel sözlükle OCR düzeltme (SymSpell, 82.834 kelime) | 88.654 düzeltmenin **6.927'si** doğru alan kelimesini bozdu (`DNA → DAN`) | ✗ Tek başına bırakıldı | 07 |
+| 10 | İki aşamalı sözlük (380 kelimelik alan sözlüğü + genel sözlük) | Bozulan kelime **0**; sınıflandırma değişmedi (%93,00) | ✓ İçerik çıkarma için | 07, 13 |
+| 11 | Türe özel anahtar kelime sözlüğü + Levenshtein benzerliği | İlk hâli gerçek kelimeleri bozdu (`department → payment`); genel sözlük kontrolü eklenince düzeldi. Fişlerde toplam tutar %60,8 → %61,4 | ✓ Kullanılıyor | 14, 16 |
+| 12 | İçerik çıkarma kuralları v1 → v2 → v3 | Görülmemiş 20'şer belgede precision 0,525 → 0,61 → **0,79** | ✓ v3 | 09, 12, 15 |
+| 13 | Ayrı fiş veri setiyle yeniden eğitim (SROIE, +620 fiş) | Fişlerin fatura bulunma oranı %90,5 → **%99,7**; RVL-CDIP testi %94,00 → %94,25 | ✓ Son model | 16 |
+| 14 | Fişe özel kurallar (firma, toplam) | Test fişlerinde firma %21,6 → **%70,9**, toplam %44,1 → **%61,4** | ✓ Kullanılıyor | 16 |
+| 15 | Demoyu Hugging Face Spaces'te kalıcı yayınlama | Gradio Space'i artık ücretli üyelik istiyor | ✗ Demo Colab'dan `gradio.live` linkiyle | 17, 18 |
+
+### Denenip işe yaramayanlar
+
+- **Görüntü ön işleme ve gürültü giderme:** RVL-CDIP'in düşük çözünürlüklü taramalarında filtreler gürültüyle birlikte harf çizgilerini de siliyor. Tek işe yarayan görüntü işlemi büyütme oldu.
+- **Genel İngilizce sözlük:** Bilimsel terimleri (`DNA`, `NIH`, `vitro`) tanımadığı için doğru kelimeleri bozdu. Alan sözlüğü olmadan kullanılamıyor.
+- **Sözlüğün sınıflandırmaya etkisi:** Sıfır. Model OCR'ın tutarlı hatalarını (`ofthe`) zaten ipucu olarak öğrenmiş. Sözlük sadece içerik çıkarmaya yarıyor.
+- **Kuralları aynı belgelere bakarak düzeltmek:** v2 kuralları üzerinde çalışılan 20 belgede precision 0,90 verdi, görülmemiş 20 belgede 0,61'e düştü (aşırı uyum). Bu yüzden her kural sürümü yeni, görülmemiş belgelerde ölçüldü.
+- **5 sınıflı senaryolar:** Form içeride kaldıkça fatura ile karışması sürdü (%88,6–%89,2).
+
+### Hâlâ çözülemeyenler
+
+- **Fatura firma adı:** Çoğunlukla logo içinde; OCR resimdeki yazıyı okuyamıyor.
+- **Fişlerde tarih:** Kalan hataların çoğu OCR'ın rakamı yanlış okuması (`09/03 → 09/08`); kuralla düzeltilemiyor.
+- **Sözlüğün yanlış eşleşmeleri:** Yer ve marka adları anahtar kelimeye benzetilebiliyor (`BUKIT → unit`, `TOPVALU → total`).
 
 ---
 
