@@ -24,7 +24,9 @@ SHORT_LEN, SHORT_THRESHOLD = 4, 0.75   # ≤ 4 harfli kelimede 1 harf fark %75 e
 # Her tür için 10 anahtar kelime (e-postada "bcc" eklendi: ölçümde 13 kez "cc" sanılıyordu; son sınıf: unknown). Çıkarılan alanların etiketleri + türü tanımlayan başlıklar.
 KEYWORDS = {
     "email": ["from", "to", "cc", "bcc", "subject", "date", "sent", "message", "original", "attachment", "forwarded"],
-    "invoice": ["invoice", "number", "date", "company", "quantity", "unit", "price", "amount", "total", "payment"],
+    "invoice": ["invoice", "number", "date", "company", "quantity", "unit", "price", "amount", "total", "payment",
+                # fişlerde (SROIE) tam kelime yerine kısaltma geçiyor: Qty, Inv No, Amt; ve vergi satırı
+                "qty", "inv", "amt", "tax"],
     "resume": ["name", "university", "college", "department", "degree", "education", "experience", "skills",
                "publications", "references"],
     "scientific_publication": ["abstract", "keywords", "introduction", "materials", "methods", "results",
