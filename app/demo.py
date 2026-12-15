@@ -149,7 +149,8 @@ footer {display: none !important}
 .cap {font-size: 13px; color: var(--body-text-color-subdued); margin-top: 6px}
 .cap .lg {display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px}
 .card {border: 1px solid var(--border-color-primary); border-radius: 16px; padding: 20px;
-       background: var(--block-background-fill)}
+       background: var(--block-background-fill);
+       --sub: color-mix(in srgb, var(--body-text-color) 72%, transparent)}   /* ikincil yazı: baskıda da okunur */
 .card.empty {display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
              min-height: 360px; text-align: center; color: var(--body-text-color-subdued)}
 .empty-icon {font-size: 34px; opacity: .5}
@@ -158,36 +159,36 @@ footer {display: none !important}
 .hero-icon {width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center;
             background: color-mix(in srgb, var(--c) 16%, transparent)}
 .hero-text {flex: 1}
-.eyebrow {font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--body-text-color-subdued)}
+.eyebrow {font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--sub)}
 .type {font-size: 28px; font-weight: 700; color: var(--c); line-height: 1.15}
 .conf {text-align: right}
 .conf-num {font-size: 30px; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums}
-.conf-lab {font-size: 12px; color: var(--body-text-color-subdued)}
+.conf-lab {font-size: 12px; color: var(--sub)}
 .unsure {margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(230,160,30,.13);
          border: 1px solid rgba(230,160,30,.45); font-size: 14px}
 .warn {padding: 14px; border-radius: 10px; background: rgba(220,60,60,.1); border: 1px solid rgba(220,60,60,.4)}
 .section-title {margin: 20px 0 10px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
-                color: var(--body-text-color-subdued); display: flex; justify-content: space-between}
+                color: var(--sub); display: flex; justify-content: space-between}
 .count {text-transform: none; letter-spacing: 0; font-weight: 500}
 .bar-row {display: grid; grid-template-columns: 130px 1fr 58px; align-items: center; gap: 10px; margin: 7px 0; font-size: 14px}
 .bar {height: 9px; border-radius: 9px; background: var(--background-fill-secondary); overflow: hidden}
 .bar i {display: block; height: 100%; border-radius: 9px}
-.bar-val {text-align: right; font-variant-numeric: tabular-nums; color: var(--body-text-color-subdued)}
+.bar-val {text-align: right; font-variant-numeric: tabular-nums; color: var(--sub)}
 .fields {display: grid; grid-template-columns: 1fr 1fr; gap: 10px}
 .field {padding: 11px 13px; border-radius: 11px; background: var(--background-fill-secondary); min-width: 0}
 .field.main {grid-column: 1 / -1; background: color-mix(in srgb, #0f9d8a 9%, var(--background-fill-secondary))}
-.fk {font-size: 12px; color: var(--body-text-color-subdued); margin-bottom: 3px}
+.fk {font-size: 12px; color: var(--sub); margin-bottom: 3px}
 .fv {font-size: 15px; font-weight: 600; overflow-wrap: anywhere}
 .field.main .fv {font-size: 19px}
-.nf {font-weight: 400; font-style: italic; color: var(--body-text-color-subdued)}
-.meta {margin-top: 16px; font-size: 13px; color: var(--body-text-color-subdued)}
+.nf {font-weight: 400; font-style: italic; color: var(--sub)}
+.meta {margin-top: 16px; font-size: 13px; color: var(--sub)}
 .steps {list-style: none; padding: 0; margin: 0}
 .steps li {display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--border-color-primary)}
 .steps li:last-child {border-bottom: 0}
 .steps .dot {width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #0f9d8a; flex: none}
 .steps li > div {flex: 1}
-.steps .ms {float: right; font-variant-numeric: tabular-nums; color: var(--body-text-color-subdued)}
-.steps .sd {font-size: 13px; color: var(--body-text-color-subdued)}
+.steps .ms {float: right; font-variant-numeric: tabular-nums; color: var(--sub)}
+.steps .sd {font-size: 13px; color: var(--sub)}
 table.fix {width: 100%; border-collapse: collapse; font-size: 14px}
 table.fix td, table.fix th {padding: 6px 8px; border-bottom: 1px solid var(--border-color-primary); text-align: left}
 #ftr {text-align: center; font-size: 13px; color: var(--body-text-color-subdued); padding: 8px 0 4px}
